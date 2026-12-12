@@ -1,0 +1,164 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1141" height="1742" viewBox="0 0 1141 1742" font-family="Liberation Sans, Arial, Helvetica, sans-serif">
+<rect width="100%" height="100%" fill="white"/>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" fill="#111"/></marker></defs>
+<path d="M71.2,260.0 L71.2,272.0 L957.4,272.0 L957.4,158.0 L50.6,158.0 L50.6,127.0" fill="none" stroke="#111" stroke-width="1.4" marker-end="url(#ah)"/>
+<path d="M154.4,746.0 L154.4,758.0 L1067.4,758.0 L1067.4,148.0 L71.2,148.0 L71.2,127.0" fill="none" stroke="#111" stroke-width="1.4" marker-end="url(#ah)"/>
+<path d="M66.6,880.0 L66.6,902.0 L968.4,902.0 L968.4,778.0 L54.4,778.0 L54.4,747.0" fill="none" stroke="#111" stroke-width="1.4" marker-end="url(#ah)"/>
+<path d="M152.7,880.0 L152.7,892.0 L1023.4,892.0 L1023.4,530.0 L63.0,530.0 L63.0,509.0" fill="none" stroke="#111" stroke-width="1.4" marker-end="url(#ah)"/>
+<path d="M173.2,1004.0 L173.2,1036.0 L990.4,1036.0 L990.4,768.0 L78.8,768.0 L78.8,747.0" fill="none" stroke="#111" stroke-width="1.4" marker-end="url(#ah)"/>
+<path d="M259.3,1004.0 L259.3,1026.0 L1056.4,1026.0 L1056.4,520.0 L96.0,520.0 L96.0,509.0" fill="none" stroke="#111" stroke-width="1.4" marker-end="url(#ah)"/>
+<path d="M370.5,1004.0 L370.5,1016.0 L1034.4,1016.0 L1034.4,644.0 L91.8,644.0 L91.8,633.0" fill="none" stroke="#111" stroke-width="1.4" marker-end="url(#ah)"/>
+<path d="M188.2,1148.0 L188.2,1180.0 L1100.4,1180.0 L1100.4,138.0 L91.8,138.0 L91.8,127.0" fill="none" stroke="#111" stroke-width="1.4" marker-end="url(#ah)"/>
+<path d="M459.4,1148.0 L459.4,1170.0 L1078.4,1170.0 L1078.4,406.0 L49.8,406.0 L49.8,375.0" fill="none" stroke="#111" stroke-width="1.4" marker-end="url(#ah)"/>
+<path d="M742.0,1148.0 L742.0,1160.0 L1089.4,1160.0 L1089.4,396.0 L69.5,396.0 L69.5,375.0" fill="none" stroke="#111" stroke-width="1.4" marker-end="url(#ah)"/>
+<path d="M87.4,1312.0 L87.4,1334.0 L979.4,1334.0 L979.4,1210.0 L58.7,1210.0 L58.7,1149.0" fill="none" stroke="#111" stroke-width="1.4" marker-end="url(#ah)"/>
+<path d="M198.2,1312.0 L198.2,1324.0 L1012.4,1324.0 L1012.4,1046.0 L83.3,1046.0 L83.3,1005.0" fill="none" stroke="#111" stroke-width="1.4" marker-end="url(#ah)"/>
+<path d="M203.2,1436.0 L203.2,1458.0 L1001.4,1458.0 L1001.4,1200.0 L87.4,1200.0 L87.4,1149.0" fill="none" stroke="#111" stroke-width="1.4" marker-end="url(#ah)"/>
+<path d="M321.8,1436.0 L321.8,1448.0 L1111.4,1448.0 L1111.4,386.0 L89.3,386.0 L89.3,375.0" fill="none" stroke="#111" stroke-width="1.4" marker-end="url(#ah)"/>
+<path d="M173.1,1560.0 L173.1,1572.0 L1045.4,1572.0 L1045.4,1190.0 L116.2,1190.0 L116.2,1149.0" fill="none" stroke="#111" stroke-width="1.4" marker-end="url(#ah)"/>
+<path d="M72.8,1684.0 L72.8,1696.0 L946.4,1696.0 L946.4,1582.0 L72.8,1582.0 L72.8,1561.0" fill="none" stroke="#111" stroke-width="1.4" marker-end="url(#ah)"/>
+<text x="30" y="88" font-size="16" font-weight="bold" fill="#111">PARTY</text>
+<rect x="30.0" y="96" width="82.4" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="71.2" y="116" font-size="15" text-anchor="middle" fill="#111">Party_ID</text>
+<line x1="42.0" y1="119" x2="100.4" y2="119" stroke="#111" stroke-width="1.1"/>
+<rect x="112.4" y="96" width="64.0" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="144.4" y="116" font-size="15" text-anchor="middle" fill="#111">Name</text>
+<rect x="176.4" y="96" width="67.4" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="210.1" y="116" font-size="15" text-anchor="middle" fill="#111">Phone</text>
+<text x="30" y="222" font-size="16" font-weight="bold" fill="#111">PARTY_ROLE</text>
+<rect x="30.0" y="230" width="82.4" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="71.2" y="250" font-size="15" text-anchor="middle" fill="#111">Party_ID</text>
+<line x1="42.0" y1="253" x2="100.4" y2="253" stroke="#111" stroke-width="1.1"/>
+<rect x="112.4" y="230" width="54.8" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="139.8" y="250" font-size="15" text-anchor="middle" fill="#111">Role</text>
+<line x1="124.4" y1="253" x2="155.2" y2="253" stroke="#111" stroke-width="1.1"/>
+<text x="30" y="336" font-size="16" font-weight="bold" fill="#111">USER</text>
+<rect x="30.0" y="344" width="79.0" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="69.5" y="364" font-size="15" text-anchor="middle" fill="#111">User_ID</text>
+<line x1="42.0" y1="367" x2="97.0" y2="367" stroke="#111" stroke-width="1.1"/>
+<rect x="109.0" y="344" width="64.0" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="141.0" y="364" font-size="15" text-anchor="middle" fill="#111">Name</text>
+<rect x="173.0" y="344" width="54.8" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="200.5" y="364" font-size="15" text-anchor="middle" fill="#111">Role</text>
+<text x="30" y="470" font-size="16" font-weight="bold" fill="#111">PRODUCT</text>
+<rect x="30.0" y="478" width="99.0" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="79.5" y="498" font-size="15" text-anchor="middle" fill="#111">Product_ID</text>
+<line x1="42.0" y1="501" x2="117.0" y2="501" stroke="#111" stroke-width="1.1"/>
+<rect x="129.0" y="478" width="64.0" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="161.1" y="498" font-size="15" text-anchor="middle" fill="#111">Name</text>
+<rect x="193.1" y="478" width="50.7" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="218.4" y="498" font-size="15" text-anchor="middle" fill="#111">Unit</text>
+<text x="30" y="594" font-size="16" font-weight="bold" fill="#111">WAREHOUSE</text>
+<rect x="30.0" y="602" width="123.5" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="91.8" y="622" font-size="15" text-anchor="middle" fill="#111">Warehouse_ID</text>
+<line x1="42.0" y1="625" x2="141.5" y2="625" stroke="#111" stroke-width="1.1"/>
+<rect x="153.5" y="602" width="64.0" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="185.5" y="622" font-size="15" text-anchor="middle" fill="#111">Name</text>
+<rect x="217.5" y="602" width="79.0" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="257.0" y="622" font-size="15" text-anchor="middle" fill="#111">Address</text>
+<text x="30" y="708" font-size="16" font-weight="bold" fill="#111">PURCHASE_ORDER</text>
+<rect x="30.0" y="716" width="73.2" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="66.6" y="736" font-size="15" text-anchor="middle" fill="#111">PO_No</text>
+<line x1="42.0" y1="739" x2="91.2" y2="739" stroke="#111" stroke-width="1.1"/>
+<rect x="103.2" y="716" width="102.4" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="154.4" y="736" font-size="15" text-anchor="middle" fill="#111">Supplier_ID</text>
+<rect x="205.6" y="716" width="102.4" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="256.8" y="736" font-size="15" text-anchor="middle" fill="#111">Order_Date</text>
+<rect x="308.0" y="716" width="66.5" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="341.2" y="736" font-size="15" text-anchor="middle" fill="#111">Status</text>
+<text x="30" y="842" font-size="16" font-weight="bold" fill="#111">ORDER_LINE</text>
+<rect x="30.0" y="850" width="73.2" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="66.6" y="870" font-size="15" text-anchor="middle" fill="#111">PO_No</text>
+<line x1="42.0" y1="873" x2="91.2" y2="873" stroke="#111" stroke-width="1.1"/>
+<rect x="103.2" y="850" width="99.0" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="152.7" y="870" font-size="15" text-anchor="middle" fill="#111">Product_ID</text>
+<line x1="115.2" y1="873" x2="190.2" y2="873" stroke="#111" stroke-width="1.1"/>
+<rect x="202.2" y="850" width="47.3" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="225.9" y="870" font-size="15" text-anchor="middle" fill="#111">Qty</text>
+<rect x="249.6" y="850" width="89.9" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="294.5" y="870" font-size="15" text-anchor="middle" fill="#111">Unit_Cost</text>
+<text x="30" y="966" font-size="16" font-weight="bold" fill="#111">BATCH</text>
+<rect x="30.0" y="974" width="106.6" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="83.3" y="994" font-size="15" text-anchor="middle" fill="#111">Batch_Code</text>
+<line x1="42.0" y1="997" x2="124.6" y2="997" stroke="#111" stroke-width="1.1"/>
+<rect x="136.6" y="974" width="73.2" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="173.2" y="994" font-size="15" text-anchor="middle" fill="#111">PO_No</text>
+<rect x="209.8" y="974" width="99.0" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="259.3" y="994" font-size="15" text-anchor="middle" fill="#111">Product_ID</text>
+<rect x="308.8" y="974" width="123.5" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="370.5" y="994" font-size="15" text-anchor="middle" fill="#111">Warehouse_ID</text>
+<rect x="432.3" y="974" width="118.2" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="491.4" y="994" font-size="15" text-anchor="middle" fill="#111">Accepted_Qty</text>
+<rect x="550.5" y="974" width="114.9" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="608.0" y="994" font-size="15" text-anchor="middle" fill="#111">Rejected_Qty</text>
+<rect x="665.4" y="974" width="79.9" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="705.4" y="994" font-size="15" text-anchor="middle" fill="#111">Quantity</text>
+<rect x="745.3" y="974" width="66.5" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="778.6" y="994" font-size="15" text-anchor="middle" fill="#111">Status</text>
+<text x="30" y="1110" font-size="16" font-weight="bold" fill="#111">SHIPMENT</text>
+<rect x="30.0" y="1118" width="114.9" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="87.4" y="1138" font-size="15" text-anchor="middle" fill="#111">Shipment_No</text>
+<line x1="42.0" y1="1141" x2="132.9" y2="1141" stroke="#111" stroke-width="1.1"/>
+<rect x="144.9" y="1118" width="86.5" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="188.2" y="1138" font-size="15" text-anchor="middle" fill="#111">Buyer_ID</text>
+<rect x="231.4" y="1118" width="99.0" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="280.9" y="1138" font-size="15" text-anchor="middle" fill="#111">Destination</text>
+<rect x="330.5" y="1118" width="66.5" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="363.7" y="1138" font-size="15" text-anchor="middle" fill="#111">Status</text>
+<rect x="397.0" y="1118" width="124.9" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="459.4" y="1138" font-size="15" text-anchor="middle" fill="#111">Dispatched_By</text>
+<rect x="521.9" y="1118" width="86.5" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="565.2" y="1138" font-size="15" text-anchor="middle" fill="#111">Sent_Qty</text>
+<rect x="608.4" y="1118" width="77.4" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="647.1" y="1138" font-size="15" text-anchor="middle" fill="#111">Sent_At</text>
+<rect x="685.8" y="1118" width="112.4" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="742.0" y="1138" font-size="15" text-anchor="middle" fill="#111">Received_By</text>
+<rect x="798.2" y="1118" width="118.2" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="857.3" y="1138" font-size="15" text-anchor="middle" fill="#111">Received_Qty</text>
+<text x="30" y="1274" font-size="16" font-weight="bold" fill="#111">SHIPMENT_BATCH</text>
+<rect x="30.0" y="1282" width="114.9" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="87.4" y="1302" font-size="15" text-anchor="middle" fill="#111">Shipment_No</text>
+<line x1="42.0" y1="1305" x2="132.9" y2="1305" stroke="#111" stroke-width="1.1"/>
+<rect x="144.9" y="1282" width="106.6" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="198.2" y="1302" font-size="15" text-anchor="middle" fill="#111">Batch_Code</text>
+<line x1="156.9" y1="1305" x2="239.5" y2="1305" stroke="#111" stroke-width="1.1"/>
+<rect x="251.5" y="1282" width="117.4" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="310.1" y="1302" font-size="15" text-anchor="middle" fill="#111">Allocated_Qty</text>
+<text x="30" y="1398" font-size="16" font-weight="bold" fill="#111">INSPECTION</text>
+<rect x="30.0" y="1406" width="115.7" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="87.9" y="1426" font-size="15" text-anchor="middle" fill="#111">Inspection_ID</text>
+<line x1="42.0" y1="1429" x2="133.7" y2="1429" stroke="#111" stroke-width="1.1"/>
+<rect x="145.7" y="1406" width="114.9" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="203.2" y="1426" font-size="15" text-anchor="middle" fill="#111">Shipment_No</text>
+<rect x="260.6" y="1406" width="122.4" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="321.8" y="1426" font-size="15" text-anchor="middle" fill="#111">Conducted_By</text>
+<rect x="383.0" y="1406" width="66.5" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="416.3" y="1426" font-size="15" text-anchor="middle" fill="#111">Result</text>
+<rect x="449.5" y="1406" width="101.5" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="500.3" y="1426" font-size="15" text-anchor="middle" fill="#111">Photo_URL</text>
+<rect x="551.1" y="1406" width="111.6" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="606.9" y="1426" font-size="15" text-anchor="middle" fill="#111">Inspected_At</text>
+<text x="30" y="1522" font-size="16" font-weight="bold" fill="#111">CLAIM</text>
+<rect x="30.0" y="1530" width="85.7" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="72.8" y="1550" font-size="15" text-anchor="middle" fill="#111">Claim_ID</text>
+<line x1="42.0" y1="1553" x2="103.7" y2="1553" stroke="#111" stroke-width="1.1"/>
+<rect x="115.7" y="1530" width="114.9" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="173.1" y="1550" font-size="15" text-anchor="middle" fill="#111">Shipment_No</text>
+<rect x="230.6" y="1530" width="103.2" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="282.2" y="1550" font-size="15" text-anchor="middle" fill="#111">Claim_Type</text>
+<rect x="333.8" y="1530" width="114.9" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="391.2" y="1550" font-size="15" text-anchor="middle" fill="#111">Disputed_Qty</text>
+<rect x="448.6" y="1530" width="66.5" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="481.9" y="1550" font-size="15" text-anchor="middle" fill="#111">Status</text>
+<text x="30" y="1646" font-size="16" font-weight="bold" fill="#111">SETTLEMENT</text>
+<rect x="30.0" y="1654" width="85.7" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="72.8" y="1674" font-size="15" text-anchor="middle" fill="#111">Claim_ID</text>
+<line x1="42.0" y1="1677" x2="103.7" y2="1677" stroke="#111" stroke-width="1.1"/>
+<rect x="115.7" y="1654" width="123.2" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="177.3" y="1674" font-size="15" text-anchor="middle" fill="#111">Settlement_No</text>
+<rect x="238.9" y="1654" width="75.7" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="276.8" y="1674" font-size="15" text-anchor="middle" fill="#111">Amount</text>
+<rect x="314.6" y="1654" width="99.1" height="30" fill="#f3f4f6" stroke="#111" stroke-width="1.2"/>
+<text x="364.1" y="1674" font-size="15" text-anchor="middle" fill="#111">Settled_On</text>
+<text x="30" y="38" font-size="22" font-weight="bold" fill="#111">RELATIONAL SCHEMA: SEAFOOD SUPPLY CHAIN &amp; LOGISTICS MANAGEMENT</text>
+</svg>
