@@ -14,7 +14,9 @@ router.get('/dashboard', allow('view:dashboard'), wrap(async (req, res) => {
        (SELECT COUNT(*) FROM shipment WHERE status NOT IN ('CLOSED'))           AS active_shipments,
        (SELECT COALESCE(SUM(shortage_qty), 0) FROM shipment_shortage)           AS total_shortage,
        (SELECT COUNT(*) FROM claim WHERE status IN ('OPEN','UNDER_REVIEW','RESOLVED')) AS open_claims,
-       (SELECT COALESCE(SUM(amount), 0) FROM settlement)                        AS settled_amount`
+       (SELECT COALESCE(SUM(amount), 0) FROM settlement)                        AS settled_amount,
+       (SELECT COUNT(*) FROM sales_order WHERE status = 'PLACED')               AS new_customer_orders,
+       (SELECT COUNT(*) FROM sales_order WHERE status = 'CONFIRMED')            AS confirmed_customer_orders`
   );
   const byStatus = await query('SELECT status, COUNT(*) AS n FROM shipment GROUP BY status');
   const recent = await query(

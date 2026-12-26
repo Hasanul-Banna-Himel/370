@@ -63,12 +63,17 @@ router.put('/parties/:id', allow('edit:parties'), wrap(async (req, res) => {
     // Don't remove a role the party's existing records depend on
     const [[use]] = await conn.query(
       `SELECT (SELECT COUNT(*) FROM purchase_order WHERE supplier_id = ?) AS orders,
-              (SELECT COUNT(*) FROM shipment WHERE buyer_id = ?) AS shipments`, [id, id]);
+              (SELECT COUNT(*) FROM shipment WHERE buyer_id = ?) AS shipments,
+              (SELECT COUNT(*) FROM sales_order WHERE buyer_id = ?) AS sales,
+              (SELECT COUNT(*) FROM users WHERE party_id = ?) AS logins`, [id, id, id, id]);
     if (use.orders && !roles.includes('SUPPLIER')) {
       throw new HttpError(409, `This party has ${use.orders} purchase order(s), so it must stay a supplier.`);
     }
     if (use.shipments && !roles.includes('BUYER')) {
       throw new HttpError(409, `This party has ${use.shipments} shipment(s), so it must stay a buyer.`);
+    }
+    if ((use.sales || use.logins) && !roles.includes('BUYER')) {
+      throw new HttpError(409, 'This party has customer orders or a customer login, so it must stay a buyer.');
     }
     await conn.query('UPDATE party SET name = ?, phone = ? WHERE party_id = ?', [name, phone, id]);
     await conn.query('DELETE FROM party_role WHERE party_id = ?', [id]);
@@ -88,7 +93,9 @@ router.delete('/parties/:id', allow('delete:records'), wrap(async (req, res) => 
 
 // ---------- Users ----------
 router.get('/users', allow('manage:users'), wrap(async (req, res) => {
-  res.json(await query('SELECT user_id, name, role, email FROM users ORDER BY name'));
+  res.json(await query(
+    `SELECT u.user_id, u.name, u.role, u.email, u.party_id, p.name AS party_name
+     FROM users u LEFT JOIN party p ON p.party_id = u.party_id ORDER BY u.user_id`));
 }));
 
 router.post('/users', allow('manage:users'), wrap(async (req, res) => {
@@ -117,7 +124,9 @@ router.put('/users/:id', allow('manage:users'), wrap(async (req, res) => {
     throw new HttpError(403, 'Only an owner can edit an owner account.');
   }
   const { validEmail, validPassword, hashPassword } = require('./auth');
-  const email = req.body.email ? validEmail(req.body.email) : null;
+  // An address made before the @seafood.test rule may be kept as it is; a new one must follow the rule
+  const typed = req.body.email ? String(req.body.email).trim().toLowerCase() : '';
+  const email = !typed ? null : typed === target.email ? target.email : validEmail(typed);
   if (req.body.password && !email) throw new HttpError(400, 'Add an email so this user can sign in with the password.');
   if (req.body.password) {
     await query('UPDATE users SET name = ?, email = ?, password_hash = ? WHERE user_id = ?',
@@ -151,19 +160,28 @@ router.post('/users/:id/role', allow('manage:users'), wrap(async (req, res) => {
   if (id === req.user.user_id) throw new HttpError(400, "You can't change your own role.");
   const [target] = await query('SELECT role FROM users WHERE user_id = ?', [id]);
   if (!target) throw new HttpError(404, 'User not found.');
+  if (target.role === 'CUSTOMER') throw new HttpError(400, "A customer login can't be given a staff role.");
   checkRoleChange(req.user, target.role, role);
   await query('UPDATE users SET role = ? WHERE user_id = ?', [role, id]);
   res.json({ ok: true });
 }));
 
 // ---------- Products ----------
+// Selling price is optional: empty means "not for sale to customers"
+function salePrice(v) {
+  if (v === undefined || v === null || String(v).trim() === '') return null;
+  const n = Number(v);
+  if (Number.isNaN(n) || n < 0) throw new HttpError(400, 'Sale price must be zero or more.');
+  return n;
+}
+
 router.get('/products', allow('view:catalog', 'edit:orders'), wrap(async (req, res) => {
   res.json(await query(
-    `SELECT p.product_id, p.name, p.unit,
+    `SELECT p.product_id, p.name, p.unit, p.sale_price,
             COALESCE(SUM(CASE WHEN b.status = 'ACTIVE' THEN b.quantity END), 0) AS stock
      FROM product p
      LEFT JOIN batch b ON b.product_id = p.product_id
-     GROUP BY p.product_id, p.name, p.unit
+     GROUP BY p.product_id, p.name, p.unit, p.sale_price
      ORDER BY p.name`
   ));
 }));
@@ -171,14 +189,16 @@ router.get('/products', allow('view:catalog', 'edit:orders'), wrap(async (req, r
 router.post('/products', allow('edit:catalog'), wrap(async (req, res) => {
   const name = required(req.body.name, 'Name');
   const unit = required(req.body.unit || 'KG', 'Unit');
-  const result = await query('INSERT INTO product (name, unit) VALUES (?, ?)', [name, unit]);
+  const result = await query('INSERT INTO product (name, unit, sale_price) VALUES (?, ?, ?)',
+    [name, unit, salePrice(req.body.sale_price)]);
   res.status(201).json({ product_id: result.insertId });
 }));
 
 router.put('/products/:id', allow('edit:catalog'), wrap(async (req, res) => {
   const name = required(req.body.name, 'Name');
   const unit = required(req.body.unit || 'KG', 'Unit');
-  const r = await query('UPDATE product SET name = ?, unit = ? WHERE product_id = ?', [name, unit, req.params.id]);
+  const r = await query('UPDATE product SET name = ?, unit = ?, sale_price = ? WHERE product_id = ?',
+    [name, unit, salePrice(req.body.sale_price), req.params.id]);
   if (!r.affectedRows) throw new HttpError(404, 'Product not found.');
   res.json({ ok: true });
 }));

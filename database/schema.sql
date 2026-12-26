@@ -1,6 +1,6 @@
 -- =====================================================================
 -- Seafood Supply Chain & Logistics Management: relational schema (MySQL 8)
--- Mapped from the 10-entity Chen ER diagram.
+-- Mapped from the Chen ER diagram (10 entities, plus SALES_ORDER for customer orders).
 -- Run this first, then seed.sql.
 -- =====================================================================
 
@@ -30,14 +30,20 @@ CREATE TABLE party_role (
 -- Entity USER (named users because USER is a MySQL keyword)
 -- email + password_hash are for signing in. They are optional, so staff added
 -- from the Users page without a password are still valid users.
+-- Works_For (PARTY 1 : N USER, partial) -> party_id: a CUSTOMER signs in on behalf
+-- of one buyer party (their fish market or shop). Staff have no party.
 CREATE TABLE users (
     user_id       INT AUTO_INCREMENT PRIMARY KEY,
     name          VARCHAR(100) NOT NULL,
     -- PENDING = signed up, waiting for an owner/manager to give a real role
+    -- CUSTOMER = a buyer's own login: places and tracks their orders
     role          ENUM('OWNER', 'MANAGER', 'CLERK', 'DISPATCHER',
-                       'RECEIVER', 'INSPECTOR', 'FINANCE', 'PENDING') NOT NULL,
+                       'RECEIVER', 'INSPECTOR', 'FINANCE', 'PENDING', 'CUSTOMER') NOT NULL,
     email         VARCHAR(150) UNIQUE,
-    password_hash VARCHAR(200)          -- scrypt "salt:hash", never the plain password
+    password_hash VARCHAR(200),         -- scrypt "salt:hash", never the plain password
+    party_id      INT,
+    FOREIGN KEY (party_id) REFERENCES party(party_id),
+    CHECK (role <> 'CUSTOMER' OR party_id IS NOT NULL)
 );
 
 -- A signed-in browser. The token is kept in an HttpOnly cookie.
@@ -52,7 +58,9 @@ CREATE TABLE user_session (
 CREATE TABLE product (
     product_id    INT AUTO_INCREMENT PRIMARY KEY,
     name          VARCHAR(100) NOT NULL,
-    unit          VARCHAR(10)  NOT NULL DEFAULT 'KG'
+    unit          VARCHAR(10)  NOT NULL DEFAULT 'KG',
+    -- Selling price per unit. NULL = not for sale to customers yet.
+    sale_price    DECIMAL(10,2) CHECK (sale_price >= 0)
 );
 
 -- Entity WAREHOUSE
@@ -112,6 +120,39 @@ CREATE TABLE batch (
 );
 
 -- ---------------------------------------------------------------------
+-- 3b. Customer (sales) orders
+-- ---------------------------------------------------------------------
+
+-- Entity SALES_ORDER: what a buyer asks for
+-- Places   (PARTY 1 : N SALES_ORDER, total) -> buyer_id NOT NULL
+-- Submits  (USER  1 : N SALES_ORDER, total) -> placed_by NOT NULL (the customer login)
+CREATE TABLE sales_order (
+    so_id            INT AUTO_INCREMENT PRIMARY KEY,
+    buyer_id         INT          NOT NULL,
+    placed_by        INT          NOT NULL,
+    order_date       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    delivery_address VARCHAR(255) NOT NULL,
+    note             VARCHAR(255),
+    status           ENUM('PLACED', 'CONFIRMED', 'REJECTED', 'CANCELLED', 'COMPLETED')
+                     NOT NULL DEFAULT 'PLACED',
+    FOREIGN KEY (buyer_id)  REFERENCES party(party_id),
+    FOREIGN KEY (placed_by) REFERENCES users(user_id)
+);
+
+-- Relationship Requests (SALES_ORDER M : N PRODUCT) with Qty, Unit_Price
+-- unit_price is copied from product.sale_price when the order is placed,
+-- so a later price change never alters an existing order.
+CREATE TABLE sales_order_line (
+    so_id         INT           NOT NULL,
+    product_id    INT           NOT NULL,
+    qty           DECIMAL(10,2) NOT NULL CHECK (qty > 0),
+    unit_price    DECIMAL(10,2) NOT NULL CHECK (unit_price >= 0),
+    PRIMARY KEY (so_id, product_id),
+    FOREIGN KEY (so_id)      REFERENCES sales_order(so_id) ON DELETE CASCADE,
+    FOREIGN KEY (product_id) REFERENCES product(product_id)
+);
+
+-- ---------------------------------------------------------------------
 -- 4. Shipments and 5. Handover
 -- ---------------------------------------------------------------------
 
@@ -119,6 +160,7 @@ CREATE TABLE batch (
 -- Buys       (PARTY 1 : N SHIPMENT, total) -> buyer_id NOT NULL
 -- Dispatches (USER  1 : N SHIPMENT)        -> dispatched_by, sent_qty, sent_at
 -- Receives   (USER  1 : N SHIPMENT)        -> received_by, received_qty
+-- Fulfils    (SALES_ORDER 1 : N SHIPMENT, partial) -> so_id (NULL = shipment not tied to an order)
 -- Sender and receiver values live in separate columns, so neither overwrites the other.
 CREATE TABLE shipment (
     shipment_no   VARCHAR(20) PRIMARY KEY,
@@ -132,7 +174,9 @@ CREATE TABLE shipment (
     sent_at       DATETIME,
     received_by   INT,
     received_qty  DECIMAL(10,2) CHECK (received_qty >= 0),
+    so_id         INT,
     FOREIGN KEY (buyer_id)      REFERENCES party(party_id),
+    FOREIGN KEY (so_id)         REFERENCES sales_order(so_id),
     FOREIGN KEY (dispatched_by) REFERENCES users(user_id),
     FOREIGN KEY (received_by)   REFERENCES users(user_id),
     -- the receiver cannot record more than was sent (no negative shortage)

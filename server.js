@@ -19,6 +19,7 @@ app.use('/api', require('./routes/master'));
 app.use('/api', require('./routes/purchasing'));
 app.use('/api', require('./routes/shipments'));
 app.use('/api', require('./routes/claims'));
+app.use('/api', require('./routes/sales'));
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'No such API route.' }));
 app.use(errorHandler);
@@ -33,6 +34,11 @@ const server = app.listen(PORT, async () => {
       await pool.query('SELECT token FROM user_session LIMIT 1');
     } catch {
       console.error('Sign-in tables are missing. Run database/add_auth.sql (keeps data) or re-run schema.sql + seed.sql.');
+    }
+    try {
+      await pool.query('SELECT so_id FROM sales_order LIMIT 1');
+    } catch {
+      console.error('Customer order tables are missing. Run database/add_customers.sql (keeps data) or re-run schema.sql + seed.sql.');
     }
   } catch (err) {
     console.error('Could not connect to MySQL:', err.message);

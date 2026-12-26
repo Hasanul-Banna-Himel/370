@@ -108,8 +108,11 @@ const BADGE = {
   ACTIVE: 'b-ok', RECEIVED: 'b-ok', RECONCILED: 'b-ok', SETTLED: 'b-ok', PASS: 'b-ok', CLOSED: '',
   SUBMITTED: 'b-info', ALLOCATED: 'b-info', DISPATCHED: 'b-info', UNDER_REVIEW: 'b-info', OPEN: 'b-warn',
   PARTIALLY_RECEIVED: 'b-warn', PENDING_RECONCILIATION: 'b-warn', RESOLVED: 'b-info', DRAFT: '',
-  DEPLETED: '', CANCELLED: 'b-bad', REJECTED: 'b-bad', FAIL: 'b-bad', DAMAGED: 'b-bad', DOWNGRADED: 'b-warn'
+  DEPLETED: '', CANCELLED: 'b-bad', REJECTED: 'b-bad', FAIL: 'b-bad', DAMAGED: 'b-bad', DOWNGRADED: 'b-warn',
+  PLACED: 'b-warn', CONFIRMED: 'b-info', COMPLETED: 'b-ok'
 };
+// Customer order numbers are stored as plain IDs and shown as SO-001
+const soNo = (id) => 'SO-' + String(id).padStart(3, '0');
 const badge = (s) => `<span class="badge ${BADGE[s] || ''}">${esc(String(s).replace(/_/g, ' '))}</span>`;
 
 function table(cols, rows, { onRow, empty = 'Nothing here yet.' } = {}) {
@@ -131,6 +134,14 @@ const options = (rows, value, label, placeholder) =>
 // ---------- sign in / sign up ----------
 const ROLES = ['OWNER', 'MANAGER', 'CLERK', 'DISPATCHER', 'RECEIVER', 'INSPECTOR', 'FINANCE'];
 const roleName = (r) => r[0] + r.slice(1).toLowerCase();
+// Red asterisk after a required field's label, and the legend that explains it
+const REQ = '<span class="req" aria-hidden="true">*</span>';
+const REQ_NOTE = `<p class="req-note">${REQ} Required</p>`;
+// Every account's email must end with this (the server checks it too)
+const EMAIL_DOMAIN = '@seafood.test';
+const emailOk = (e) => { const v = String(e || '').trim().toLowerCase(); return v.endsWith(EMAIL_DOMAIN) && v.length > EMAIL_DOMAIN.length; };
+// Browser-side hint for email inputs: pattern + placeholder
+const EMAIL_ATTRS = `pattern="[^@\\s]+@[Ss][Ee][Aa][Ff][Oo][Oo][Dd]\\.[Tt][Ee][Ss][Tt]" title="Must end with ${EMAIL_DOMAIN}"`;
 let currentUser;          // undefined = not checked yet, null = signed out
 let pendingHash = null;   // page to open after signing in
 
@@ -143,7 +154,8 @@ function setUser(user) {
   document.getElementById('me').hidden = !user;
   if (!user) return;
   document.getElementById('me-name').textContent = user.name;
-  document.getElementById('me-role').textContent = user.role === 'PENDING' ? 'waiting for approval' : user.role;
+  document.getElementById('me-role').textContent = user.role === 'PENDING' ? 'waiting for approval'
+    : user.role === 'CUSTOMER' ? 'customer · ' + (user.party_name || '') : user.role;
   // Show only the menu items this role can open, and hide empty section headings
   document.querySelectorAll('#nav a[data-perm]').forEach((a) => (a.hidden = !can(a.dataset.perm)));
   document.querySelectorAll('#nav [data-group]').forEach((h) => {
@@ -171,7 +183,7 @@ function pendingPage() {
 function noAccess() {
   view.innerHTML = `<h1>No access</h1>
     <p class="muted">Your role (${esc(currentUser.role.toLowerCase())}) can't open this page. Ask an owner or manager if you need it.</p>
-    <p><a href="#/">← Back to the dashboard</a></p>`;
+    <p><a href="#/">← Back to the start page</a></p>`;
 }
 
 function authPage(mode) {
@@ -180,35 +192,67 @@ function authPage(mode) {
     <div class="auth-wrap"><div class="auth">
       <div class="brand">Seafood<span> SCM</span></div>
       <p class="muted" style="margin:0">${signup ? 'Create your account' : 'Sign in to continue'}</p>
+      ${signup ? REQ_NOTE : ''}
       <form id="af" novalidate>
-        ${signup ? `<label>Full name<input name="name" autocomplete="name" required></label>` : ''}
-        <label>Email<input name="email" type="email" autocomplete="email" required></label>
-        <label>Password<input name="password" type="password" minlength="6"
+        ${signup ? `
+        <div class="seg" role="radiogroup" aria-label="Account type">
+          <label><input type="radio" name="account_type" value="customer" checked>I'm a customer</label>
+          <label><input type="radio" name="account_type" value="staff">I work here</label>
+        </div>
+        <label><span>Full name ${REQ}</span><input name="name" autocomplete="name" required aria-required="true"></label>
+        <div id="biz" class="auth-biz">
+          <label><span>Business name (fish market or shop) ${REQ}</span><input name="business_name" autocomplete="organization"></label>
+          <label>Phone<input name="phone" type="tel" autocomplete="tel"></label>
+        </div>` : ''}
+        <label><span>Email ${signup ? REQ : ''}</span><input name="email" type="email" autocomplete="email" required aria-required="true"
+          ${signup ? `placeholder="name${EMAIL_DOMAIN}"` : ''}></label>
+        ${signup ? `<p class="muted" style="margin:-8px 0 0;font-size:13px">Must end with <b>${EMAIL_DOMAIN}</b></p>` : ''}
+        <label><span>Password ${signup ? REQ : ''}</span><input name="password" type="password" minlength="6" aria-required="true"
           autocomplete="${signup ? 'new-password' : 'current-password'}" required></label>
         ${signup ? `
-        <label>Confirm password<input name="confirm" type="password" autocomplete="new-password" required></label>
-        <p class="muted" style="margin:0;font-size:13px">An owner or manager will give you a role after you sign up.</p>` : ''}
+        <label><span>Confirm password ${REQ}</span><input name="confirm" type="password" autocomplete="new-password" required aria-required="true"></label>
+        <p class="muted" id="signup-help" style="margin:0;font-size:13px"></p>` : ''}
         <p class="err" id="aerr" role="alert"></p>
         <button>${signup ? 'Create account' : 'Sign in'}</button>
       </form>
       <p class="switch">${signup
         ? 'Already have an account? <a href="#/login">Sign in</a>'
         : 'New here? <a href="#/signup">Create an account</a>'}</p>
-      ${signup ? '' : '<p class="hint">Demo login: <b>sadia@seafood.test</b> / <b>demo1234</b></p>'}
+      ${signup ? '' : `<p class="hint">Demo logins (password <b>demo1234</b>):<br>
+        Staff: <b>sadia@seafood.test</b> · Customer: <b>market@seafood.test</b></p>`}
     </div></div>`;
   const form = document.getElementById('af'), err = document.getElementById('aerr');
-  form.querySelector('input').focus();
+  if (signup) {
+    // Customers also give their business; staff wait for an owner or manager to give them a role
+    const sync = () => {
+      const customer = form.account_type.value === 'customer';
+      document.getElementById('biz').hidden = !customer;
+      form.business_name.required = customer;
+      form.business_name.setAttribute('aria-required', String(customer));
+      document.getElementById('signup-help').textContent = customer
+        ? 'You can order straight away. We confirm every order before it ships.'
+        : 'An owner or manager will give you a role after you sign up.';
+    };
+    form.querySelectorAll('[name=account_type]').forEach((r) => r.addEventListener('change', sync));
+    sync();
+    form.elements.name.focus();
+  } else form.querySelector('input').focus();
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const d = formData(form);
     err.textContent = '';
+    if (signup && !String(d.name || '').trim()) { err.textContent = 'Enter your name.'; form.elements.name.focus(); return; }
+    if (signup && d.account_type === 'customer' && !String(d.business_name || '').trim()) {
+      err.textContent = 'Enter your business name.'; form.business_name.focus(); return; }
+    if (signup && !emailOk(d.email)) { err.textContent = `Email must end with ${EMAIL_DOMAIN}.`; form.email.focus(); return; }
     if (signup && d.password !== d.confirm) { err.textContent = 'The passwords do not match.'; return; }
     const btn = form.querySelector('button');
     btn.disabled = true;
     try {
       const user = await post(signup ? '/auth/signup' : '/auth/login', d);
       setUser(user);
-      toast(signup ? `Welcome, ${user.name}! Your account is waiting for approval.` : `Signed in as ${user.name}.`);
+      toast(!signup ? `Signed in as ${user.name}.` : user.role === 'CUSTOMER'
+        ? `Welcome, ${user.name}! You can place your first order now.` : `Welcome, ${user.name}! Your account is waiting for approval.`);
       const next = pendingHash; pendingHash = null;
       if (next && location.hash !== next) location.hash = next; // hashchange redraws
       else if (location.hash !== '#/') location.hash = '#/';
@@ -240,6 +284,8 @@ async function dashboard() {
       <div class="stat alert"><b>${n(d.total_shortage)}</b><span>kg unexplained shortage</span></div>
       <div class="stat"><b>${n(d.open_claims)}</b><span>open claims</span></div>
       <div class="stat"><b>${tk(d.settled_amount)}</b><span>settled in claims</span></div>
+      ${can('view:sales') ? `<a class="stat${d.new_customer_orders ? ' alert' : ''}" href="#/sales" style="text-decoration:none;color:inherit">
+        <b>${n(d.new_customer_orders)}</b><span>new customer orders to confirm</span></a>` : ''}
     </div>
     <div class="card"><div class="cardhead"><h2>Recent shipments</h2>${can('view:shipments') ? '<a href="#/shipments">All shipments →</a>' : ''}</div>
       <div id="recent"></div></div>`;
@@ -295,8 +341,10 @@ async function catalog() {
     <div class="grid g2">
       <div class="card"><h2>Products</h2>
         ${can('edit:catalog') ? `<form class="row" id="fp"><label>Name<input name="name" required></label>
-          <label>Unit<input name="unit" value="KG" size="5" required></label><button>Add</button></form>
+          <label>Unit<input name="unit" value="KG" size="5" required></label>
+          <label>Sale price ৳<input name="sale_price" type="number" step="0.01" min="0" placeholder="not for sale" style="width:120px"></label><button>Add</button></form>
         <br>` : ''}<div id="plist">${table([{ label: 'ID', key: 'product_id' }, { label: 'Name', key: 'name' }, { label: 'Unit', key: 'unit' },
+          { label: 'Sale price', num: true, html: (r) => (r.sale_price === null ? '<span class="muted">not for sale</span>' : tk(r.sale_price)) },
           { label: 'In stock', num: true, html: (r) => n(r.stock) }, ...actCol], products)}</div>
       </div>
       <div class="card"><h2>Warehouses</h2>
@@ -308,7 +356,8 @@ async function catalog() {
     </div>`;
   bindActs(document.getElementById('plist'), products, (p) => openEdit('Edit product', `
       <label>Name<input name="name" value="${val(p.name)}" required></label>
-      <label>Unit<input name="unit" value="${val(p.unit)}" required></label>`,
+      <label>Unit<input name="unit" value="${val(p.unit)}" required></label>
+      <label>Sale price per unit ৳<input name="sale_price" type="number" step="0.01" min="0" value="${val(p.sale_price)}" placeholder="empty = customers can't order it"></label>`,
     (d) => put('/products/' + p.product_id, d), 'Product updated.'),
   (p) => confirmDelete(`product "${p.name}"`, '/products/' + p.product_id));
   bindActs(document.getElementById('wlist'), warehouses, (w) => openEdit('Edit warehouse', `
@@ -323,12 +372,14 @@ async function catalog() {
 }
 
 async function users() {
-  const rows = await api('/users');
+  // Lowest ID first (the server sorts too; this also works before a server restart)
+  const rows = (await api('/users')).sort((a, b) => a.user_id - b.user_id);
   const isOwner = currentUser.role === 'OWNER';
   // Only an owner can hand out (or take away) the Owner role
   const givable = ROLES.filter((r) => r !== 'OWNER' || isOwner);
   const pending = rows.filter((r) => r.role === 'PENDING');
-  const staff = rows.filter((r) => r.role !== 'PENDING');
+  const customers = rows.filter((r) => r.role === 'CUSTOMER');
+  const staff = rows.filter((r) => r.role !== 'PENDING' && r.role !== 'CUSTOMER');
   const roleCell = (u) => {
     const locked = u.user_id === currentUser.user_id || (u.role === 'OWNER' && !isOwner);
     if (locked) return badge(u.role) + (u.user_id === currentUser.user_id ? ' <span class="muted">(you)</span>' : '');
@@ -341,12 +392,13 @@ async function users() {
     <h1>Users</h1><p class="sub">Staff and what their role lets them do. A role change applies straight away.</p>
     ${pending.length ? `<div class="card" style="border-color:#f5d48a"><h2>Waiting for approval (${pending.length})</h2>
       <p class="muted" style="margin-top:0">These people signed up and can't see anything until you give them a role.</p>
-      <div id="plist">${table([{ label: 'Name', key: 'name' }, { label: 'Email', key: 'email' }, { label: 'Give role', html: roleCell },
+      <div id="plist">${table([{ label: 'ID', key: 'user_id' }, { label: 'Name', key: 'name' }, { label: 'Email', key: 'email' }, { label: 'Give role', html: roleCell },
         { label: '', html: (r, i) => acts(i, { remove: true }) }], pending)}</div></div>` : ''}
     <div class="card"><h2>Add a user</h2>
-      <form class="row" id="f"><label>Name<input name="name" required></label>
+      ${REQ_NOTE}
+      <form class="row" id="f"><label><span>Name ${REQ}</span><input name="name" required aria-required="true"></label>
         <label>Role<select name="role">${givable.map((r) => `<option value="${r}" ${r === 'CLERK' ? 'selected' : ''}>${roleName(r)}</option>`).join('')}</select></label>
-        <label>Email (for sign in)<input name="email" type="email" placeholder="optional"></label>
+        <label>Email (for sign in)<input name="email" type="email" placeholder="optional, name${EMAIL_DOMAIN}" ${EMAIL_ATTRS}></label>
         <label>Password<input name="password" type="password" minlength="6" placeholder="optional" autocomplete="new-password"></label>
         <button>Add user</button></form>
       <p class="muted" style="margin:10px 0 0;font-size:13px">Leave email and password empty for staff who don't need to sign in.</p></div>
@@ -355,16 +407,29 @@ async function users() {
       { label: 'Role', html: roleCell },
       { label: '', html: (r, i) => acts(i, { edit: !(r.role === 'OWNER' && !isOwner),
           remove: r.user_id !== currentUser.user_id && !(r.role === 'OWNER' && !isOwner) }) }], staff)}</div>
+    <div class="card"><h2>Customer logins (${customers.length})</h2>
+      <p class="muted" style="margin-top:0">Customers sign up themselves and can only see and order for their own business.</p>
+      <div id="clist">${table([{ label: 'ID', key: 'user_id' }, { label: 'Name', key: 'name' }, { label: 'Email', key: 'email' }, { label: 'Business', key: 'party_name' },
+        { label: '', html: (r, i) => acts(i, { edit: true, remove: true }) }], customers, { empty: 'No customers have signed up yet.' })}</div></div>
     <div class="card"><h2>What each role can do</h2>${table([
       { label: 'Role', html: (r) => badge(r[0]) }, { label: 'Access', html: (r) => r[1] }], ROLE_HELP)}</div>`;
   onSubmit(document.getElementById('f'), (d) => post('/users', d), 'User added.');
   const delUser = (u) => confirmDelete(`user "${u.name}"`, '/users/' + u.user_id);
   bindActs(document.getElementById('ulist'), staff, (u) => openEdit('Edit user', `
-      <label>Name<input name="name" value="${val(u.name)}" required></label>
+      ${REQ_NOTE}
+      <label><span>Name ${REQ}</span><input name="name" value="${val(u.name)}" required aria-required="true"></label>
       <label>Sign-in email<input name="email" type="email" value="${val(u.email)}" placeholder="empty = can't sign in"></label>
+      <p class="muted" style="margin:0;font-size:13px">A new email must end with ${EMAIL_DOMAIN}.</p>
       <label>New password<input name="password" type="password" minlength="6" autocomplete="new-password" placeholder="leave empty to keep the current one"></label>
       <p class="muted" style="margin:0;font-size:13px">Change the role from the Role column.</p>`,
     (d) => put('/users/' + u.user_id, d), 'User updated.'), delUser);
+  bindActs(document.getElementById('clist'), customers, (u) => openEdit('Edit customer login', `
+      ${REQ_NOTE}
+      <label><span>Name ${REQ}</span><input name="name" value="${val(u.name)}" required aria-required="true"></label>
+      <label>Sign-in email<input name="email" type="email" value="${val(u.email)}" placeholder="empty = can't sign in"></label>
+      <p class="muted" style="margin:0;font-size:13px">A new email must end with ${EMAIL_DOMAIN}.</p>
+      <label>New password<input name="password" type="password" minlength="6" autocomplete="new-password" placeholder="leave empty to keep the current one"></label>`,
+    (d) => put('/users/' + u.user_id, d), 'Customer updated.'), delUser);
   const pl = document.getElementById('plist');
   if (pl) bindActs(pl, pending, () => {}, delUser);
   view.querySelectorAll('form.setrole').forEach((f) => onSubmit(f, (d) => {
@@ -376,11 +441,12 @@ async function users() {
 const ROLE_HELP = [
   ['OWNER', 'Everything, including giving the Owner role'],
   ['MANAGER', 'Everything except Owner accounts'],
-  ['CLERK', 'Parties, products & warehouses, purchase orders, receiving goods, stock'],
-  ['DISPATCHER', 'Stock, creating shipments, allocating stock, dispatching'],
+  ['CLERK', 'Parties, products & warehouses, purchase orders, receiving goods, stock, confirming customer orders'],
+  ['DISPATCHER', 'Stock, customer orders (view), creating shipments, allocating stock, dispatching'],
   ['RECEIVER', 'Shipments (view), confirming receipt, inspections (view)'],
   ['INSPECTOR', 'Shipments (view), recording inspections, raising claims'],
-  ['FINANCE', 'Purchase orders and shipments (view), reviewing and settling claims'],
+  ['FINANCE', 'Purchase and customer orders, shipments (view), reviewing and settling claims'],
+  ['CUSTOMER', 'Their own business only: ordering, tracking orders, confirming deliveries'],
   ['PENDING', 'Nothing until approved']
 ];
 
@@ -549,7 +615,8 @@ async function shipmentDetail(no) {
   view.innerHTML = `
     <p><a href="#/shipments">← Shipments</a></p>
     <h1>${esc(s.shipment_no)} ${badge(s.status)}</h1>
-    <p class="sub">To <b>${esc(s.buyer)}</b> · ${esc(s.destination)}</p>
+    <p class="sub">To <b>${esc(s.buyer)}</b> · ${esc(s.destination)}${s.so_id ? ` · For customer order ${can('view:sales')
+      ? `<a href="#/sales/${s.so_id}">${soNo(s.so_id)}</a>` : soNo(s.so_id)}` : ''}</p>
     <div class="steps">${steps}</div>
 
     <div class="card"><h2>Handover: two separate records</h2>
@@ -733,6 +800,230 @@ async function claims() {
   view.querySelectorAll('form.settle').forEach((f) => onSubmit(f, (d) => post(`/claims/${f.dataset.id}/settle`, d), 'Claim settled.'));
 }
 
+// ---------- customer orders (customer side and staff side) ----------
+
+// Words a customer understands for a shipment's status
+const DELIVERY = { DRAFT: 'Being prepared', ALLOCATED: 'Being prepared', DISPATCHED: 'On the way',
+  RECONCILED: 'Delivered', PENDING_RECONCILIATION: 'Delivered', CLOSED: 'Delivered' };
+const delivered = (st) => ['RECONCILED', 'PENDING_RECONCILIATION', 'CLOSED'].includes(st);
+
+async function shop() {
+  const [products, mine] = await Promise.all([api('/shop/products'), api('/my/orders')]);
+  const lastAddress = mine.length ? mine[0].delivery_address : '';
+  view.innerHTML = `
+    <h1>Order seafood</h1>
+    <p class="sub">Ordering for <b>${esc(currentUser.party_name)}</b>. Enter how much you want of each product. We confirm every order before it ships.</p>
+    <form class="card shop" id="f">
+      ${table([
+        { label: 'Product', key: 'name' },
+        { label: 'Price', num: true, html: (p) => `${tk(p.sale_price)} / ${esc(p.unit)}` },
+        { label: 'In stock now', num: true, html: (p) => (p.in_stock > 0 ? `${n(p.in_stock)} ${esc(p.unit)}` : '<span class="muted">out of stock</span>') },
+        { label: 'Quantity', num: true, html: (p, i) => `<input class="qty" name="qty_${i}" type="number" step="0.01" min="0" max="${p.in_stock}"
+            placeholder="0" aria-label="Quantity of ${esc(p.name)} in ${esc(p.unit)}" ${p.in_stock > 0 ? '' : 'disabled'}>` },
+        { label: 'Line total', num: true, html: (p, i) => `<span data-line="${i}">—</span>` }
+      ], products, { empty: 'Nothing is for sale right now. Please check back later.' })}
+      <div class="row" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">
+        <label style="flex:2;min-width:240px">Delivery address<input name="delivery_address" value="${val(lastAddress)}" required></label>
+        <label style="flex:1;min-width:200px">Note (optional)<input name="note" maxlength="255" placeholder="e.g. deliver before 7am"></label>
+      </div>
+      <div class="total"><span>Order total <b id="total">${tk(0)}</b></span>
+        <button id="place" ${products.length ? '' : 'disabled'}>Place order</button></div>
+    </form>`;
+  const form = document.getElementById('f');
+  const lines = () => products.map((p, i) => ({ p, qty: Number(form[`qty_${i}`]?.value || 0) }));
+  form.addEventListener('input', () => {
+    let total = 0;
+    lines().forEach(({ p, qty }, i) => {
+      const cell = form.querySelector(`[data-line="${i}"]`);
+      cell.textContent = qty > 0 ? tk(qty * p.sale_price) : '—';
+      cell.style.color = qty > p.in_stock ? 'var(--bad)' : '';
+      total += qty > 0 ? qty * p.sale_price : 0;
+    });
+    document.getElementById('total').textContent = tk(total);
+  });
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const picked = lines().filter((l) => l.qty > 0);
+    if (!picked.length) return toast('Enter a quantity for at least one product.', false);
+    const over = picked.find((l) => l.qty > l.p.in_stock);
+    if (over) return toast(`Only ${n(over.p.in_stock)} ${over.p.unit} of ${over.p.name} is in stock.`, false);
+    const btn = document.getElementById('place');
+    btn.disabled = true;
+    try {
+      const d = formData(form);
+      const { so_id } = await post('/my/orders', { delivery_address: d.delivery_address, note: d.note,
+        lines: picked.map((l) => ({ product_id: l.p.product_id, qty: l.qty })) });
+      toast(`Order ${soNo(so_id)} placed. We'll confirm it soon.`);
+      location.hash = '#/my-orders/' + so_id;
+    } catch (ex) { toast(ex.message, false); btn.disabled = false; }
+  });
+}
+
+function orderList(rows, { buyer = false, empty } = {}) {
+  return table([
+    { label: 'Order', html: (r) => `<b>${soNo(r.so_id)}</b>` },
+    ...(buyer ? [{ label: 'Buyer', key: 'buyer' }] : []),
+    { label: 'Placed', key: 'order_date' },
+    { label: 'Status', html: (r) => badge(r.status) },
+    { label: 'Quantity', num: true, html: (r) => n(r.ordered_qty) },
+    { label: 'Value', num: true, html: (r) => tk(r.order_value) },
+    { label: 'Shipments', num: true, key: 'shipments' }
+  ], rows, { onRow: true, empty });
+}
+
+async function myOrders() {
+  const rows = await api('/my/orders');
+  view.innerHTML = `
+    <h1>My orders</h1><p class="sub">Orders placed for <b>${esc(currentUser.party_name)}</b>. Open one to track it or confirm a delivery.</p>
+    <p><a class="btnlink" href="#/shop">+ New order</a></p>
+    <div class="card" id="list">${orderList(rows, { empty: 'You haven\'t placed any orders yet.' })}</div>`;
+  bindRows(document.getElementById('list'), rows, (r) => (location.hash = '#/my-orders/' + r.so_id));
+}
+
+async function salesOrders() {
+  const rows = await api('/sales-orders');
+  const waiting = rows.filter((r) => r.status === 'PLACED').length;
+  view.innerHTML = `
+    <h1>Customer orders</h1>
+    <p class="sub">Orders placed by buyers. Confirm or reject new ones, then turn confirmed orders into shipments.
+      ${waiting ? `<b style="color:var(--warn)">${waiting} waiting for confirmation.</b>` : ''}</p>
+    <div class="card" id="list">${orderList(rows, { buyer: true, empty: 'No customer orders yet.' })}</div>`;
+  bindRows(document.getElementById('list'), rows, (r) => (location.hash = '#/sales/' + r.so_id));
+}
+
+// One order. customer = true for the buyer's own view, false for staff.
+async function orderView(id, customer) {
+  const o = await api((customer ? '/my/orders/' : '/sales-orders/') + encodeURIComponent(id));
+  const total = o.lines.reduce((a, l) => a + l.qty * l.unit_price, 0);
+  const anyDelivered = o.shipments.some((s) => delivered(s.status));
+  const anyOnWay = o.shipments.some((s) => s.status === 'DISPATCHED');
+  const steps = ['Placed', 'Confirmed', 'On the way', 'Delivered', 'Completed'];
+  const at = o.status === 'PLACED' ? 0 : o.status === 'COMPLETED' ? 4 : anyDelivered ? 3 : anyOnWay ? 2 : 1;
+  const stopped = ['REJECTED', 'CANCELLED'].includes(o.status);
+  const next = customer ? {
+    PLACED: 'We have your order and will confirm it soon. You can still cancel it.',
+    CONFIRMED: anyOnWay ? 'Your seafood is on the way. When it arrives, weigh it and confirm what you received below.'
+      : anyDelivered ? 'Delivered. Thank you!' : 'Confirmed. We are preparing your shipment.',
+    COMPLETED: 'This order is complete. Thank you!',
+    REJECTED: 'Sorry, we could not accept this order. Please contact us or place a new one.',
+    CANCELLED: 'This order was cancelled.'
+  }[o.status] : null;
+  const back = customer ? '<a href="#/my-orders">← My orders</a>' : '<a href="#/sales">← Customer orders</a>';
+
+  view.innerHTML = `
+    <p>${back}</p>
+    <h1>${soNo(o.so_id)} ${badge(o.status)}</h1>
+    <p class="sub">${customer ? '' : `Buyer: <b>${esc(o.buyer)}</b>${o.buyer_phone ? ' · ' + esc(o.buyer_phone) : ''} · `}Placed ${esc(o.order_date)} by ${esc(o.placed_by_name)}
+      <br>Deliver to: <b>${esc(o.delivery_address)}</b>${o.note ? ` · Note: “${esc(o.note)}”` : ''}</p>
+    ${stopped ? '' : `<div class="steps">${steps.map((st, i) => `<div class="step ${i < at ? 'done' : i === at ? 'now' : ''}">${i + 1}. ${st}</div>`).join('')}</div>`}
+    ${next ? `<p class="note">${next}</p>` : ''}
+    <div class="card"><h2>What was ordered</h2>${table([
+      { label: 'Product', key: 'product' },
+      { label: 'Quantity', num: true, html: (l) => `${n(l.qty)} ${esc(l.unit)}` },
+      { label: 'Unit price', num: true, html: (l) => tk(l.unit_price) },
+      ...(customer ? [] : [{ label: 'In stock now', num: true, html: (l) => (l.in_stock < l.qty
+        ? `<b style="color:var(--bad)">${n(l.in_stock)}</b>` : n(l.in_stock)) }]),
+      { label: 'Line total', num: true, html: (l) => tk(l.qty * l.unit_price) }], o.lines)}
+      <div class="total"><span>Order total <b>${tk(total)}</b></span></div></div>
+    <div class="card"><h2>${customer ? 'Deliveries' : 'Shipments for this order'}</h2>
+      ${table([
+        { label: 'Shipment', html: (s) => (customer ? esc(s.shipment_no) : `<a href="#/shipments/${encodeURIComponent(s.shipment_no)}">${esc(s.shipment_no)}</a>`) },
+        { label: 'Status', html: (s) => (customer ? badge(DELIVERY[s.status] || s.status) : badge(s.status)) },
+        ...(customer ? [] : [{ label: 'Allocated', num: true, html: (s) => n(s.allocated_qty) }]),
+        { label: 'Sent', num: true, html: (s) => n(s.sent_qty) },
+        { label: 'Received', num: true, html: (s) => n(s.received_qty) },
+        { label: 'Shortage', num: true, html: (s) => (s.shortage_qty > 0 ? `<b style="color:var(--bad)">${n(s.shortage_qty)}</b>` : n(s.shortage_qty)) }
+      ], o.shipments, { empty: customer ? 'Nothing has been sent yet.' : 'No shipment yet.' })}
+      <div id="ship-acts"></div></div>
+    <div class="headacts" id="acts" style="margin-top:0"></div>`;
+
+  const acts = document.getElementById('acts'), shipActs = document.getElementById('ship-acts');
+  const setStatus = (status, msg) => async () => {
+    try { await post(`/sales-orders/${o.so_id}/status`, { status }); toast(msg); route(); } catch (e) { toast(e.message, false); }
+  };
+  const button = (id, label, cls, onclick) => {
+    acts.insertAdjacentHTML('beforeend', `<button class="${cls}" id="${id}">${label}</button>`);
+    document.getElementById(id).onclick = onclick;
+  };
+
+  if (customer) {
+    if (o.status === 'PLACED') button('cancel', 'Cancel this order', 'danger', async () => {
+      if (!confirm(`Cancel order ${soNo(o.so_id)}?`)) return;
+      try { await post(`/my/orders/${o.so_id}/cancel`); toast('Order cancelled.'); route(); } catch (e) { toast(e.message, false); }
+    });
+    // The customer's own count of what arrived
+    o.shipments.filter((s) => s.status === 'DISPATCHED').forEach((s) => {
+      shipActs.insertAdjacentHTML('beforeend', `
+        <h2 style="margin-top:18px">Confirm delivery of ${esc(s.shipment_no)}</h2>
+        <p class="muted" style="margin-top:0">We sent <b>${n(s.sent_qty)}</b>. Weigh what arrived and enter the amount you actually received.</p>
+        <form class="row recv" data-no="${esc(s.shipment_no)}" data-sent="${s.sent_qty}">
+          <label>Received<input name="received_qty" type="number" step="0.01" min="0" max="${s.sent_qty}" required></label>
+          <button>Confirm delivery</button>
+          <span class="live"></span>
+        </form>`);
+    });
+    shipActs.querySelectorAll('form.recv').forEach((f) => {
+      const live = f.querySelector('.live'), sent = Number(f.dataset.sent);
+      f.received_qty.addEventListener('input', () => {
+        const v = f.received_qty.value;
+        const gap = sent - Number(v);
+        live.textContent = v === '' ? '' : gap < 0 ? 'That is more than we sent. Please check.' : gap > 0 ? `Shortage: ${n(gap)}` : 'Matches what we sent.';
+        live.className = 'live' + (v !== '' && gap !== 0 ? ' bad' : '');
+      });
+      onSubmit(f, (d) => post(`/my/shipments/${encodeURIComponent(f.dataset.no)}/receive`, d), 'Thank you. Delivery confirmed.');
+    });
+    return;
+  }
+
+  // Staff actions
+  if (can('edit:sales')) {
+    if (o.status === 'PLACED') {
+      button('confirm', 'Confirm order', '', setStatus('CONFIRMED', 'Order confirmed. Now create a shipment for it.'));
+      button('reject', 'Reject', 'danger', setStatus('REJECTED', 'Order rejected.'));
+    }
+    if (o.status === 'CONFIRMED' && !o.shipments.length) {
+      button('cancel', 'Cancel order', 'danger', setStatus('CANCELLED', 'Order cancelled.'));
+    }
+    if (o.status === 'CONFIRMED' && anyDelivered) {
+      button('complete', 'Mark completed', 'ghost', setStatus('COMPLETED', 'Order completed.'));
+    }
+  }
+  if (can('delete:records') && !o.shipments.length) {
+    button('delso', 'Delete order', 'danger small', () =>
+      confirmDelete(`order ${soNo(o.so_id)}`, '/sales-orders/' + o.so_id, () => (location.hash = '#/sales')));
+  }
+  if (o.status === 'CONFIRMED' && can('edit:shipments')) {
+    shipActs.innerHTML = `
+      <h2 style="margin-top:18px">${o.shipments.length ? 'Send another shipment (only for a split delivery)' : 'Create a shipment for this order'}</h2>
+      <p class="muted" style="margin-top:0">The buyer and delivery address are copied from the order. You'll allocate stock next.</p>
+      <form class="row" id="fs">
+        <label>Shipment number<input name="shipment_no" placeholder="SH-003" required></label>
+        <button>Create shipment</button>
+      </form>`;
+    onSubmit(document.getElementById('fs'), async (d) => {
+      await post(`/sales-orders/${o.so_id}/shipments`, d);
+      location.hash = '#/shipments/' + encodeURIComponent(d.shipment_no);
+    }, 'Shipment created. Now allocate stock.');
+  }
+
+  // Tell staff whose turn it is, so a role with no buttons here knows why
+  const waitingFor = (() => {
+    if (o.status === 'PLACED') return can('edit:sales') ? 'Confirm or reject this order. It can be shipped once confirmed.'
+      : 'Waiting for a clerk or manager to confirm this order. Then a dispatcher can ship it.';
+    if (o.status !== 'CONFIRMED') return null;
+    if (!o.shipments.length) return can('edit:shipments') ? null : 'Confirmed. Waiting for a dispatcher to create a shipment.';
+    if (o.shipments.some((s) => ['DRAFT', 'ALLOCATED'].includes(s.status))) {
+      return 'A shipment is being prepared. ' + (can('edit:shipments', 'dispatch:shipments')
+        ? 'Open it above to allocate stock and dispatch.' : 'Waiting for a dispatcher to allocate stock and dispatch.');
+    }
+    if (anyOnWay) return 'On the way. Waiting for the customer (or a receiver) to confirm what arrived.';
+    if (anyDelivered) return can('edit:sales') ? 'Delivered. Mark the order completed when nothing more is to be sent.'
+      : 'Delivered. Waiting for a clerk or manager to mark it completed.';
+    return null;
+  })();
+  if (waitingFor) shipActs.insertAdjacentHTML('beforeend', `<p class="note" style="margin-top:14px">${waitingFor}</p>`);
+}
+
 // ---------- router ----------
 // [hash pattern, page, permission needed to open it]
 const routes = [
@@ -746,7 +1037,12 @@ const routes = [
   [/^#\/shipments$/, shipments, 'view:shipments'],
   [/^#\/shipments\/(.+)$/, (m) => shipmentDetail(decodeURIComponent(m[1])), 'view:shipments'],
   [/^#\/inspections$/, inspections, 'view:inspections'],
-  [/^#\/claims$/, claims, 'view:claims']
+  [/^#\/claims$/, claims, 'view:claims'],
+  [/^#\/sales$/, salesOrders, 'view:sales'],
+  [/^#\/sales\/(\d+)$/, (m) => orderView(m[1], false), 'view:sales'],
+  [/^#\/shop$/, shop, 'place:orders'],
+  [/^#\/my-orders$/, myOrders, 'place:orders'],
+  [/^#\/my-orders\/(\d+)$/, (m) => orderView(m[1], true), 'place:orders']
 ];
 
 async function route() {
@@ -763,6 +1059,8 @@ async function route() {
   }
   if (authHash) { location.hash = '#/'; return; }
   if (currentUser.role === 'PENDING') return pendingPage();
+  // Customers have no dashboard: their home is the order page
+  if (/^#?\/?$/.test(hash) && !can('view:dashboard') && can('place:orders')) { location.hash = '#/shop'; return; }
 
   document.querySelectorAll('#nav a').forEach((a) => {
     const base = a.getAttribute('href');

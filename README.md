@@ -4,7 +4,7 @@ A database course group project. It tracks seafood from fishing suppliers, throu
 
 Seafood loses weight and quality in transit through melting ice, spoilage, damage and theft. So the core idea is that the **sender and receiver each record their own count**, and the system shows the gap without blaming anyone.
 
-- **Database:** MySQL (14 tables, 1 view)
+- **Database:** MySQL (16 tables, 1 view)
 - **Backend:** Node.js and Express, with plain SQL queries (no ORM)
 - **Frontend:** HTML, CSS and JavaScript, served by the same server
 
@@ -87,6 +87,8 @@ Open **http://localhost:3000** in your browser. You'll see a sign-in screen firs
 | `karim@seafood.test` | Receiver |
 | `nadia@seafood.test` | Inspector |
 | `tanvir@seafood.test` | Finance |
+| `market@seafood.test` | Customer (Dhaka Fresh Fish Market) |
+| `sylhet@seafood.test` | Customer (Sylhet Seafood Mart) |
 
 **Roles.** Each person only sees the menu items and buttons their role allows, and the server refuses anything else (HTTP 403), even if someone calls the API directly. The rules live in one file, `permissions.js`.
 
@@ -98,10 +100,25 @@ Open **http://localhost:3000** in your browser. You'll see a sign-in screen firs
 | Dispatcher | Stock, creating shipments, allocating stock, dispatching |
 | Receiver | View shipments, confirm receipt, view inspections |
 | Inspector | View shipments, record inspections, raise claims |
-| Finance | View purchase orders and shipments, review and settle claims |
+| Clerk (also) | Confirm, reject, cancel and complete customer orders |
+| Dispatcher (also) | View customer orders and create shipments from confirmed ones |
+| Finance | View purchase orders, customer orders and shipments, review and settle claims |
+| Customer | Their own business only: order seafood, track and cancel their orders, confirm their deliveries |
 | Pending | Nothing, until an owner or manager approves them |
 
-Anyone can click **Create an account**, but new accounts start as **Pending**. An owner or manager opens **Users**, picks a role and clicks **Approve**. They can change anyone's role there too, and the change applies straight away.
+Anyone can click **Create an account** and choose **I'm a customer** or **I work here**.
+A name is required, and every account's email must end with **@seafood.test**. This applies to sign-up and to users added or edited on the **Users** page. An address created before this rule still signs in, and can be kept when the user is edited.
+
+- **Staff** accounts start as **Pending**. An owner or manager opens **Users**, picks a role and clicks **Approve**. They can change anyone's role there too, and the change applies straight away.
+- **Customer** accounts can order straight away. Signing up also creates their business as a new **buyer** party. Customers only ever see their own business's orders and deliveries, and the server returns "not found" for anyone else's.
+
+**Customer orders.** How an order moves through the system:
+
+1. The customer opens **Order seafood**, enters quantities and a delivery address, and places the order. Prices come from each product's **sale price** (set in *Products & warehouses*; products without one aren't for sale). An order can't ask for more than is in stock right now.
+2. The order is **Placed**. The customer can still cancel it. A clerk or manager opens **Customer orders** and clicks **Confirm** or **Reject**.
+3. Once it's **Confirmed**, a dispatcher creates a shipment from the order page. The buyer and address are copied over, and the shipment shows which order it fills. Then stock is allocated and dispatched as usual.
+4. When the goods arrive, the **customer** weighs them and confirms what they received under **My orders**. This is the receiver's side of the handover, so any gap shows up as a shortage, exactly like a staff receiver's count.
+5. Staff click **Mark completed**.
 
 **Editing and deleting.** Roles that can add a record can also **Edit** it. **Delete** is for owners and managers only, and every delete asks for confirmation first. Some records lock once they matter to the stock or money trail:
 
@@ -119,7 +136,7 @@ Batches and settlements can't be edited or deleted, so the stock and money histo
 
 Dispatching, confirming receipt and recording an inspection are saved under **the signed-in person**, so you can't act in someone else's name. The person who dispatched a shipment can't also confirm its receipt.
 
-> Already created the database before sign-in was added? Either re-run `schema.sql` and `seed.sql` (this resets all data), or run `database/add_auth.sql` and then `database/add_roles.sql` to keep your existing data.
+> Already created the database before sign-in was added? Either re-run `schema.sql` and `seed.sql` (this resets all data), or run `database/add_auth.sql`, `database/add_roles.sql` and then `database/add_customers.sql` to keep your existing data. If your database already has sign-in and roles, only `add_customers.sql` is needed.
 
 While you're editing code, `npm run dev` restarts the server automatically every time you save.
 
@@ -129,14 +146,16 @@ While you're editing code, `npm run dev` restarts the server automatically every
 seafood-supply-chain/
 ├── database/
 │   ├── schema.sql        tables, keys, CHECK rules, shortage view
-│   └── seed.sql          sample data
+│   ├── seed.sql          sample data
+│   └── add_*.sql         upgrade an older database without losing data
 ├── routes/               one file per group of features (all the SQL lives here)
 │   ├── auth.js           sign up, sign in, sessions, role checks (allow)
 │   ├── dashboard.js      summary numbers
 │   ├── master.js         F1  parties, users, products, warehouses
 │   ├── purchasing.js     F2  purchase orders + receiving, F3 stock (batches)
 │   ├── shipments.js      F4  shipments + allocation, F5 dispatch / receipt
-│   └── claims.js         F6  inspections, F7 claims + settlement
+│   ├── claims.js         F6  inspections, F7 claims + settlement
+│   └── sales.js          F8  customer orders (customer side and staff side)
 ├── public/               the frontend
 │   ├── index.html        page layout and menu
 │   ├── styles.css        design
@@ -193,6 +212,15 @@ For example, when you click **Confirm receipt**:
 | GET/POST | `/api/claims` | F7 |
 | POST | `/api/claims/:id/status` | F7: review, resolve, reject |
 | POST | `/api/claims/:id/settle` | F7: insert settlement |
+| GET | `/api/shop/products` | F8 customer: products for sale with stock |
+| GET/POST | `/api/my/orders` | F8 customer: own orders / place an order |
+| GET | `/api/my/orders/:id` | F8 customer: one own order with its deliveries |
+| POST | `/api/my/orders/:id/cancel` | F8 customer: cancel while Placed |
+| POST | `/api/my/shipments/:no/receive` | F8 customer: confirm receipt of own delivery |
+| GET | `/api/sales-orders`, `/api/sales-orders/:id` | F8 staff: all customer orders |
+| POST | `/api/sales-orders/:id/status` | F8 staff: confirm, reject, cancel, complete |
+| POST | `/api/sales-orders/:id/shipments` | F8 staff: create a shipment from a confirmed order |
+| DELETE | `/api/sales-orders/:id` | F8: delete (only if it has no shipments) |
 
 ## 7. Demo script (about 5 minutes)
 
@@ -207,6 +235,9 @@ For example, when you click **Confirm receipt**:
 7. Sign in as a manager, dispatch another shipment, and open it: the receipt form isn't offered, because the same person can't confirm their own dispatch. The API refuses it too.
 8. **Claims:** raise a 3 kg shortage claim, then move it through *Under review*, *Resolved* and *Settle* (৳2,700).
 9. **Inspections:** add a *Damaged* inspection with a photo link. It appears on the shipment page.
+10. **Customer order:** sign in as `market@seafood.test`. You only see *Order seafood* and *My orders*. Order 20 kg Bagda Shrimp. Try 500 kg Mud Crab first: it's refused, because only 120 kg is in stock.
+11. Sign in as **Sadia**, open **Customer orders**, confirm the order and create shipment `SH-021` from it. Allocate 20 kg from `B-002` and dispatch as Rahim.
+12. Back as the customer, open the order: it says *On the way*. Confirm delivery of 19.5 kg. The order shows a 0.5 kg shortage, and the staff shipment page shows the same two-sided record.
 
 ## 8. Database rules worth explaining in the viva
 

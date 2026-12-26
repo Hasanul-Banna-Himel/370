@@ -139,15 +139,15 @@ router.post('/shipments/:no/dispatch', allow('dispatch:shipments'), wrap(async (
 // Receiver's side of the handover. Stored in separate columns, so it never
 // overwrites what the sender recorded. CHECK constraints block a negative
 // shortage and the same person confirming both sides.
-router.post('/shipments/:no/receive', allow('receive:shipments'), wrap(async (req, res) => {
-  const no = req.params.no;
-  const user_id = req.user.user_id; // the signed-in person is the receiver
-  const received = num(req.body.received_qty, 'Received quantity', { allowZero: true });
-
+// Shared by staff receivers and by customers confirming their own delivery.
+// onlyBuyer: a customer may only confirm shipments addressed to their own party.
+async function recordReceipt(no, user_id, receivedQty, onlyBuyer = null) {
+  const received = num(receivedQty, 'Received quantity', { allowZero: true });
   await transaction(async (conn) => {
     const [[ship]] = await conn.query(
-      'SELECT status, sent_qty, dispatched_by FROM shipment WHERE shipment_no = ? FOR UPDATE', [no]);
-    if (!ship) throw new HttpError(404, 'Shipment not found.');
+      'SELECT status, sent_qty, dispatched_by, buyer_id FROM shipment WHERE shipment_no = ? FOR UPDATE', [no]);
+    // Same "not found" for someone else's shipment, so customers can't probe other buyers' numbers
+    if (!ship || (onlyBuyer !== null && ship.buyer_id !== onlyBuyer)) throw new HttpError(404, 'Shipment not found.');
     mustBe(ship.status, ['DISPATCHED'], 'confirm receipt of');
     if (received > ship.sent_qty) {
       throw new HttpError(400, `Received (${received}) cannot be more than sent (${ship.sent_qty}). ` +
@@ -161,6 +161,11 @@ router.post('/shipments/:no/receive', allow('receive:shipments'), wrap(async (re
       'UPDATE shipment SET received_by = ?, received_qty = ?, status = ? WHERE shipment_no = ?',
       [user_id, received, status, no]);
   });
+}
+
+router.post('/shipments/:no/receive', allow('receive:shipments'), wrap(async (req, res) => {
+  // the signed-in person is the receiver
+  await recordReceipt(req.params.no, req.user.user_id, req.body.received_qty);
   res.json({ ok: true });
 }));
 
@@ -176,10 +181,13 @@ router.post('/shipments/:no/close', allow('edit:shipments'), wrap(async (req, re
 router.put('/shipments/:no', allow('edit:shipments'), wrap(async (req, res) => {
   const buyer_id = num(req.body.buyer_id, 'Buyer');
   const destination = required(req.body.destination, 'Destination');
-  const [ship] = await query('SELECT status FROM shipment WHERE shipment_no = ?', [req.params.no]);
+  const [ship] = await query('SELECT status, buyer_id, so_id FROM shipment WHERE shipment_no = ?', [req.params.no]);
   if (!ship) throw new HttpError(404, 'Shipment not found.');
   if (!['DRAFT', 'ALLOCATED'].includes(ship.status)) {
     throw new HttpError(409, `This shipment is already ${ship.status}, so it can't be edited.`);
+  }
+  if (ship.so_id && buyer_id !== ship.buyer_id) {
+    throw new HttpError(409, `This shipment fills customer order SO-${ship.so_id}, so its buyer can't change.`);
   }
   const [isBuyer] = await query(
     "SELECT 1 AS ok FROM party_role WHERE party_id = ? AND role = 'BUYER'", [buyer_id]);
@@ -238,3 +246,4 @@ router.delete('/shipments/:no', allow('delete:records'), wrap(async (req, res) =
 }));
 
 module.exports = router;
+module.exports.recordReceipt = recordReceipt;
